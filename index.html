@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-black text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Void Haus Command Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        void: {
+                            950: '#03000a',
+                            900: '#070214',
+                            800: '#11072c',
+                            700: '#220e54',
+                            500: '#6320ee',
+                            400: '#8b5cf6',
+                            300: '#a78bfa',
+                            100: '#ede9fe',
+                        },
+                        cyber: {
+                            cyan: '#06b6d4',
+                            magenta: '#d946ef',
+                            neon: '#10b981',
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js for 3D Visualizer -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* Custom scrollbar for cyber aesthetic */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #03000a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #220e54;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6320ee;
+        }
+        /* Glowing neon shadow utility classes */
+        .neon-shadow-purple {
+            box-shadow: 0 0 15px rgba(99, 32, 238, 0.4);
+        }
+        .neon-shadow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+        .neon-text-purple {
+            text-shadow: 0 0 8px rgba(139, 92, 246, 0.6);
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+        }
+        .neon-border-purple {
+            border-color: rgba(139, 92, 246, 0.5);
+        }
+        /* Custom glow scanline effect */
+        .scanline {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0, 242, 254, 0.04) 50%,
+                rgba(0, 242, 254, 0.04)
+            );
+            background-size: 100% 4px;
+        }
+    </style>
+</head>
+<body class="h-full font-sans scanline overflow-x-hidden flex flex-col selection:bg-void-500 selection:text-white">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="border-b border-void-800 bg-void-950 px-6 py-4 flex flex-wrap items-center justify-between gap-4 z-10">
+        <div class="flex items-center gap-3">
+            <div class="relative w-10 h-10 bg-void-900 border border-void-500 rounded-lg flex items-center justify-center neon-shadow-purple">
+                <i class="fa-solid fa-ghost text-void-400 text-xl animate-pulse"></i>
+                <div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-cyber-magenta rounded-full"></div>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs uppercase tracking-[0.25em] font-bold text-void-400">System Core v2.06</span>
+                    <span class="bg-void-800 text-[10px] text-cyber-cyan px-2 py-0.5 rounded border border-void-700 font-mono">STABLE</span>
+                </div>
+                <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                    VOID HAUS <span class="text-void-400 font-normal">Command Console</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Target Backend Input Quick Sync -->
+        <div class="flex items-center gap-3 max-w-lg w-full md:w-auto flex-1 md:flex-initial">
+            <div class="relative w-full">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-void-500">
+                    <i class="fa-solid fa-server text-xs"></i>
+                </div>
+                <input id="baseUrlInput" type="text" 
+                    value="https://void-haus-backend.onrender.com" 
+                    placeholder="https://your-backend.com" 
+                    class="bg-void-900 border border-void-800 text-slate-200 placeholder-void-500 rounded-lg py-1.5 pl-9 pr-24 text-xs font-mono w-full focus:outline-none focus:border-void-500 focus:ring-1 focus:ring-void-500 transition-all">
+                <div class="absolute inset-y-0 right-0 flex items-center pr-2">
+                    <button id="wakeBtn" onclick="wakeServer()" class="bg-void-800 hover:bg-void-700 text-[10px] text-void-100 px-2 py-1 rounded font-semibold transition-all border border-void-700 hover:border-void-500">
+                        <i class="fa-solid fa-bolt mr-1 text-cyber-magenta"></i> Wake Node
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div id="connectionStatusBadge" class="flex items-center gap-2 bg-yellow-950/30 border border-yellow-700/50 text-yellow-400 px-3 py-1 rounded-full text-xs font-mono">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-yellow-500"></span>
+                </span>
+                <span id="statusText">PROBING BACKEND</span>
+            </div>
+            <button onclick="toggleCORSModal()" class="text-void-400 hover:text-white transition-all text-sm" title="CORS & Setup Instructions">
+                <i class="fa-solid fa-circle-info text-lg"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-5 p-5 min-h-0 overflow-y-auto">
+        
+        <!-- SIDEBAR PANEL - 3D Visualizer & Live Monitor (3 columns) -->
+        <div class="xl:col-span-3 flex flex-col gap-5 min-h-[400px] xl:min-h-0">
+            <!-- 3D Node Map Card -->
+            <div class="bg-void-950 border border-void-800 rounded-xl overflow-hidden flex flex-col flex-1 relative min-h-[250px]">
+                <div class="absolute inset-x-0 top-0 bg-gradient-to-b from-void-950 via-void-950/80 to-transparent p-4 z-10 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xs uppercase tracking-wider font-semibold text-void-300">Void Core Telemetry</h2>
+                        <span class="text-[10px] font-mono text-void-500" id="fpsDisplay">Nodes Loaded: 140 / Active</span>
+                    </div>
+                    <span class="text-xs bg-void-900 border border-void-800 px-2.5 py-1 rounded text-cyan-400 font-mono" id="pingMetric">0ms</span>
+                </div>
+                
+                <!-- 3D Canvas Anchor -->
+                <div id="threeContainer" class="w-full h-full flex-1 relative bg-gradient-to-b from-void-950 to-black">
+                    <!-- WebGL Canvas will be injected here -->
+                    <div class="absolute bottom-4 left-4 right-4 bg-void-900/80 backdrop-blur-md border border-void-800 p-2.5 rounded-lg z-10">
+                        <div class="flex items-center justify-between text-[10px] text-void-400 mb-1">
+                            <span>Quantum Entanglement</span>
+                            <span id="stabilityPercent" class="text-cyber-neon">98.2%</span>
+                        </div>
+                        <div class="w-full bg-void-950 h-1 rounded-full overflow-hidden">
+                            <div id="stabilityBar" class="bg-gradient-to-r from-void-500 to-cyber-cyan h-full transition-all duration-1000" style="width: 98%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal log & Preset endpoints Card -->
+            <div class="bg-void-950 border border-void-800 rounded-xl p-4 flex flex-col h-[280px]">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs uppercase tracking-wider font-semibold text-void-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-terminal text-cyber-cyan text-[10px]"></i> System Terminal Log
+                    </span>
+                    <button onclick="clearLogs()" class="text-[10px] text-void-500 hover:text-white transition-all">Clear</button>
+                </div>
+                <div id="terminalBody" class="bg-black/90 rounded border border-void-900 p-2.5 flex-1 font-mono text-[10px] overflow-y-auto leading-relaxed text-void-300 space-y-1 select-text">
+                    <p class="text-void-500">[14:54:01] System initializing...</p>
+                    <p class="text-cyber-cyan">[14:54:02] Loading 3D Void Engine...</p>
+                    <p class="text-slate-400">[14:54:02] Default target endpoint set: https://void-haus-backend.onrender.com</p>
+                    <p class="text-yellow-400 animate-pulse">[14:54:03] Polling server... (Render wake cycle may take up to 30 seconds)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER PANEL - API Request Builder & Presets (5 columns) -->
+        <div class="xl:col-span-5 flex flex-col gap-5">
+            <!-- Sandbox Workspace Card -->
+            <div class="bg-void-950 border border-void-800 rounded-xl p-5 flex flex-col flex-1 relative">
+                <div class="flex items-center justify-between border-b border-void-900 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-void-500 neon-shadow-purple"></span>
+                        <h2 class="text-sm font-semibold text-white">Quantum API Request Workspace</h2>
+                    </div>
+                    <!-- CORS Proxy Toggle -->
+                    <div class="flex items-center gap-2">
+                        <label for="proxyToggle" class="text-[11px] text-void-400 cursor-pointer">Use CORS Proxy fallback</label>
+                        <button id="proxyToggle" onclick="toggleProxy()" class="w-9 h-5 bg-void-800 border border-void-700 rounded-full relative transition-colors focus:outline-none">
+                            <span id="proxyToggleBall" class="absolute left-0.5 top-0.5 bg-void-400 w-3.5 h-3.5 rounded-full transition-transform transform"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Presets quick buttons -->
+                <div class="mb-4">
+                    <span class="text-[11px] text-void-400 block mb-1.5">Common Endpoint Targets:</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="setEndpoint('GET', '/')" class="bg-void-900 hover:bg-void-800 border border-void-800 hover:border-void-600 px-2.5 py-1 rounded text-xs text-void-300 font-mono transition-all">
+                            <span class="text-green-500 mr-1 text-[10px]">GET</span> /
+                        </button>
+                        <button onclick="setEndpoint('GET', '/health')" class="bg-void-900 hover:bg-void-800 border border-void-800 hover:border-void-600 px-2.5 py-1 rounded text-xs text-void-300 font-mono transition-all">
+                            <span class="text-green-500 mr-1 text-[10px]">GET</span> /health
+                        </button>
+                        <button onclick="setEndpoint('GET', '/api/v1')" class="bg-void-900 hover:bg-void-800 border border-void-800 hover:border-void-600 px-2.5 py-1 rounded text-xs text-void-300 font-mono transition-all">
+                            <span class="text-green-500 mr-1 text-[10px]">GET</span> /api/v1
+                        </button>
+                        <button onclick="setEndpoint('POST', '/api/users')" class="bg-void-900 hover:bg-void-800 border border-void-800 hover:border-void-600 px-2.5 py-1 rounded text-xs text-void-300 font-mono transition-all">
+                            <span class="text-blue-400 mr-1 text-[10px]">POST</span> /api/users
+                        </button>
+                        <button onclick="showCustomPresetPrompt()" class="bg-void-900 hover:bg-void-800 border border-void-800 border-dashed hover:border-void-600 px-2.5 py-1 rounded text-xs text-void-400 font-mono transition-all">
+                            <i class="fa-solid fa-plus mr-1"></i> Custom Path
+                        </button>
+                    </div>
+                </div>
+
+                <!-- URL Bar -->
+                <div class="flex gap-2 mb-4">
+                    <select id="methodSelect" class="bg-void-900 border border-void-800 text-white font-mono text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-void-500 focus:ring-1 focus:ring-void-500 cursor-pointer">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                        <option value="PATCH">PATCH</option>
+                        <option value="OPTIONS">OPTIONS</option>
+                    </select>
+                    <div class="relative flex-1">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none font-mono text-[11px] text-void-500" id="baseUrlLabel">
+                            https://void-haus-backend.onrender.com
+                        </div>
+                        <input id="endpointInput" type="text" value="/" placeholder="/endpoint" class="bg-void-900 border border-void-800 text-slate-100 placeholder-void-600 rounded-lg py-2.5 pr-3 text-xs font-mono w-full focus:outline-none focus:border-void-500 focus:ring-1 focus:ring-void-500 transition-all pl-12" style="padding-left: 17rem;">
+                    </div>
+                    <button id="sendBtn" onclick="sendAPIRequest()" class="bg-void-500 hover:bg-void-400 text-white px-5 rounded-lg font-semibold text-xs transition-all flex items-center gap-1.5 neon-shadow-purple border border-void-400/20 active:scale-95">
+                        <i class="fa-solid fa-paper-plane"></i> SEND
+                    </button>
+                </div>
+
+                <!-- Request Parameters Tabs Header -->
+                <div class="flex gap-1 border-b border-void-900 mb-4 text-xs">
+                    <button id="tabBtnHeaders" onclick="switchReqTab('headers')" class="px-4 py-2 text-void-100 border-b-2 border-void-500 font-medium transition-all">Headers</button>
+                    <button id="tabBtnBody" onclick="switchReqTab('body')" class="px-4 py-2 text-void-400 hover:text-void-100 font-medium transition-all">Body (JSON)</button>
+                    <button id="tabBtnQueryParams" onclick="switchReqTab('params')" class="px-4 py-2 text-void-400 hover:text-void-100 font-medium transition-all">Query Params</button>
+                </div>
+
+                <!-- Request Parameters Tabs Body -->
+                <div class="flex-1 overflow-y-auto">
+                    <!-- Tab: Headers -->
+                    <div id="tabContentHeaders" class="space-y-2">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] text-void-400">Request Header Configuration:</span>
+                            <button onclick="addHeaderRow()" class="text-[10px] text-void-400 hover:text-white transition-all font-semibold flex items-center gap-1">
+                                <i class="fa-solid fa-plus text-[8px]"></i> Add Header
+                            </button>
+                        </div>
+                        <div id="headersContainer" class="space-y-2 max-h-[180px] overflow-y-auto pr-1">
+                            <!-- Dynamic Row -->
+                            <div class="flex gap-2 header-row">
+                                <input type="text" placeholder="Key (e.g. Authorization)" class="header-key bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                                <input type="text" placeholder="Value (e.g. Bearer token)" class="header-value bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                                <button onclick="removeHeaderRow(this)" class="text-void-500 hover:text-red-400 p-1.5 text-xs transition-all"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Body (JSON) -->
+                    <div id="tabContentBody" class="hidden h-full flex flex-col">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] text-void-400">RAW Content Body (must be valid JSON):</span>
+                            <div class="flex gap-2">
+                                <button onclick="prettifyBodyJson()" class="text-[10px] text-void-400 hover:text-white transition-all">Format JSON</button>
+                                <button onclick="clearBodyJson()" class="text-[10px] text-void-400 hover:text-red-400 transition-all">Clear</button>
+                            </div>
+                        </div>
+                        <textarea id="bodyTextarea" placeholder='{&#10;  "node": "void-haus-portal",&#10;  "action": "handshake",&#10;  "data": {}&#10;}' class="bg-black border border-void-900 text-slate-100 font-mono text-xs rounded-lg p-3 w-full h-[150px] focus:outline-none focus:border-void-500 focus:ring-1 focus:ring-void-500 resize-none leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Tab: Query Params -->
+                    <div id="tabContentParams" class="hidden space-y-2">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] text-void-400">URL URL/Query Parameters (?key=val):</span>
+                            <button onclick="addParamRow()" class="text-[10px] text-void-400 hover:text-white transition-all font-semibold flex items-center gap-1">
+                                <i class="fa-solid fa-plus text-[8px]"></i> Add Param
+                            </button>
+                        </div>
+                        <div id="paramsContainer" class="space-y-2 max-h-[180px] overflow-y-auto pr-1">
+                            <!-- Dynamic Row -->
+                            <div class="flex gap-2 param-row">
+                                <input type="text" placeholder="Parameter Key" class="param-key bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                                <input type="text" placeholder="Parameter Value" class="param-value bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                                <button onclick="removeParamRow(this)" class="text-void-500 hover:text-red-400 p-1.5 text-xs transition-all"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL - API Response deck (4 columns) -->
+        <div class="xl:col-span-4 flex flex-col gap-5">
+            <!-- Response Board Card -->
+            <div class="bg-void-950 border border-void-800 rounded-xl p-5 flex flex-col flex-1">
+                <!-- Response status indicators -->
+                <div class="flex items-center justify-between border-b border-void-900 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-reply text-cyan-400 text-xs"></i>
+                        <h2 class="text-sm font-semibold text-white">Node Response Stream</h2>
+                    </div>
+                    <div id="statusIndicator" class="hidden items-center gap-1.5 text-xs font-mono font-bold bg-green-950/40 border border-green-800 px-2.5 py-1 rounded text-green-400">
+                        <span id="resStatusCode">200</span>
+                        <span id="resStatusText">OK</span>
+                    </div>
+                </div>
+
+                <!-- Stats summary block -->
+                <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+                    <div class="bg-void-900 border border-void-900 p-2 rounded-lg">
+                        <span class="text-[10px] text-void-500 block uppercase tracking-wider">Roundtrip</span>
+                        <span id="statTime" class="text-xs font-bold text-void-300 font-mono">-</span>
+                    </div>
+                    <div class="bg-void-900 border border-void-900 p-2 rounded-lg">
+                        <span class="text-[10px] text-void-500 block uppercase tracking-wider">Payload Size</span>
+                        <span id="statSize" class="text-xs font-bold text-void-300 font-mono">-</span>
+                    </div>
+                    <div class="bg-void-900 border border-void-900 p-2 rounded-lg">
+                        <span class="text-[10px] text-void-500 block uppercase tracking-wider">Raw Type</span>
+                        <span id="statType" class="text-xs font-bold text-void-300 font-mono truncate max-w-full block">-</span>
+                    </div>
+                </div>
+
+                <!-- Response Tabs Header -->
+                <div class="flex gap-1 border-b border-void-900 mb-4 text-xs">
+                    <button id="tabBtnResBody" onclick="switchResTab('resBody')" class="px-4 py-2 text-void-100 border-b-2 border-void-500 font-medium transition-all">Body</button>
+                    <button id="tabBtnResHeaders" onclick="switchResTab('resHeaders')" class="px-4 py-2 text-void-400 hover:text-void-100 font-medium transition-all">Headers</button>
+                </div>
+
+                <!-- Response Tab Contents -->
+                <div class="flex-1 flex flex-col min-h-[180px]">
+                    <!-- Body JSON Code deck -->
+                    <div id="tabContentResBody" class="flex-1 flex flex-col relative">
+                        <div class="absolute right-3 top-3 z-10 flex gap-2">
+                            <button onclick="copyResponseText()" class="bg-void-800 hover:bg-void-700 text-[10px] text-void-300 px-2 py-1 rounded border border-void-700 transition-all" title="Copy Response to Clipboard">
+                                <i class="fa-regular fa-copy"></i> Copy
+                            </button>
+                        </div>
+                        <pre id="responseBlock" class="bg-black border border-void-900 rounded-lg p-3 text-[11px] font-mono leading-relaxed overflow-auto select-text text-slate-300 h-full max-h-[300px] xl:max-h-none flex-1">
+{
+  "info": "Waiting for handshake stream. Click 'SEND' above to probe standard node configurations."
+}</pre>
+                    </div>
+
+                    <!-- Headers Output list -->
+                    <div id="tabContentResHeaders" class="hidden flex-1 overflow-y-auto">
+                        <div class="border border-void-900 bg-black rounded-lg divide-y divide-void-900 max-h-[250px] xl:max-h-none overflow-y-auto font-mono text-[10px]">
+                            <!-- Header Rows mapped -->
+                            <div class="p-2.5 flex items-center justify-between text-void-400">
+                                <span>Select GET above and press SEND to query live server response headers.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- CORS DIAGNOSTIC HELPER MODAL -->
+    <div id="corsModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-void-950 border border-void-700 w-full max-w-2xl rounded-2xl neon-shadow-purple overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-void-900 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-yellow-500 text-lg"></i>
+                    <h2 class="text-md font-bold text-white">CORS & Wake-up Handshake Diagnostic</h2>
+                </div>
+                <button onclick="toggleCORSModal()" class="text-void-400 hover:text-white transition-all"><i class="fa-solid fa-times text-lg"></i></button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto space-y-4 text-xs leading-relaxed text-void-200">
+                <p>Because Render's free tier spins down the backend after 15 minutes of inactivity, your initial request might experience a latency delay of <strong>30 to 50 seconds</strong>. Our automatic <strong>"Wake Node"</strong> feature continuously polls the server to spin it up automatically.</p>
+                
+                <div class="bg-void-900 border border-void-800 p-4 rounded-xl space-y-3">
+                    <h3 class="font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-code text-cyber-cyan"></i> Express / Node Backend Setup
+                    </h3>
+                    <p>To avoid security blockades, enable CORS on your Render server code with the following block:</p>
+                    <pre class="bg-black border border-void-950 p-3 rounded font-mono text-[10px] text-cyan-300 leading-normal overflow-x-auto select-all">
+const express = require('express');
+const cors = require('cors');
+const app = express();
+
+app.use(cors({
+  origin: '*', // Or specify your client domain
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));</pre>
+                </div>
+
+                <div class="bg-void-900 border border-void-800 p-4 rounded-xl space-y-3">
+                    <h3 class="font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-cyber-magenta"></i> Python FastAPI / Flask CORS Settings
+                    </h3>
+                    <pre class="bg-black border border-void-950 p-3 rounded font-mono text-[10px] text-purple-300 leading-normal overflow-x-auto select-all">
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)</pre>
+                </div>
+
+                <div class="bg-void-900 border border-void-800 p-4 rounded-xl space-y-2">
+                    <h3 class="font-semibold text-white">How the CORS Proxy toggle works:</h3>
+                    <p>If you encounter immediate errors testing from this app, toggle our built-in CORS proxy wrapper (using <code>allorigins</code>) to relay traffic through an external client router automatically.</p>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-void-900 bg-void-900 flex justify-end">
+                <button onclick="toggleCORSModal()" class="bg-void-500 hover:bg-void-400 text-white px-5 py-2 rounded-lg font-semibold transition-all">Understood</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN SYSTEM FOOTER -->
+    <footer class="border-t border-void-900 bg-void-950/70 px-6 py-3.5 flex flex-wrap items-center justify-between text-xs text-void-500 gap-3 z-10">
+        <div class="flex items-center gap-2">
+            <span class="w-2 h-2 bg-cyber-cyan rounded-full animate-pulse"></span>
+            <span>Client Engine Handshake: <strong class="text-void-300 font-mono">OK</strong></span>
+        </div>
+        <div class="flex gap-4">
+            <a href="https://render.com/status" target="_blank" class="hover:text-white transition-all flex items-center gap-1">
+                <i class="fa-solid fa-cloud"></i> Render Platform Status
+            </a>
+            <span class="text-void-800">|</span>
+            <span>Targeting URL Node: <a href="https://void-haus-backend.onrender.com" target="_blank" class="text-void-300 hover:text-cyber-cyan transition-all font-mono underline">void-haus-backend.onrender.com</a></span>
+        </div>
+    </footer>
+
+    <script>
+        let scene, camera, renderer, particles, geometryObject;
+        const container = document.getElementById('threeContainer');
+        
+        function init3DNodeVisualizer() {
+            try {
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+                
+                scene = new THREE.Scene();
+                // Deep cosmos void space background styling
+                scene.background = new THREE.Color(0x03000a);
+                scene.fog = new THREE.FogExp2(0x03000a, 0.05);
+
+                camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 100);
+                camera.position.z = 2.5;
+
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(width, height);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                container.appendChild(renderer.domElement);
+
+                // Create geometric Core shape representing "Haus" / Architectural Void Cube
+                const innerGeo = new THREE.BoxGeometry(0.8, 0.8, 0.8);
+                const edgeGeo = new THREE.EdgesGeometry(innerGeo);
+                const mat = new THREE.LineBasicMaterial({ 
+                    color: 0x8b5cf6, 
+                    linewidth: 2,
+                    transparent: true,
+                    opacity: 0.75
+                });
+                geometryObject = new THREE.LineSegments(edgeGeo, mat);
+                scene.add(geometryObject);
+
+                // Create outer particle fog cloud
+                const particleCount = 280;
+                const particleGeo = new THREE.BufferGeometry();
+                const positions = new Float32Array(particleCount * 3);
+                const colors = new Float32Array(particleCount * 3);
+                
+                const c1 = new THREE.Color(0x8b5cf6); // violet
+                const c2 = new THREE.Color(0x06b6d4); // cyan
+
+                for(let i = 0; i < particleCount * 3; i+=3) {
+                    // Spherical scattering distribution
+                    const u = Math.random();
+                    const v = Math.random();
+                    const theta = u * 2.0 * Math.PI;
+                    const phi = Math.acos(2.0 * v - 1.0);
+                    const r = 1.0 + Math.random() * 0.6; // radius
+
+                    positions[i] = r * Math.sin(phi) * Math.cos(theta);
+                    positions[i+1] = r * Math.sin(phi) * Math.sin(theta);
+                    positions[i+2] = r * Math.cos(phi);
+
+                    // Interpolate gradient
+                    const lerpColor = c1.clone().lerp(c2, Math.random());
+                    colors[i] = lerpColor.r;
+                    colors[i+1] = lerpColor.g;
+                    colors[i+2] = lerpColor.b;
+                }
+
+                particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+                // Minimalist particle material
+                const particleMat = new THREE.PointsMaterial({
+                    size: 0.035,
+                    vertexColors: true,
+                    transparent: true,
+                    opacity: 0.85
+                });
+
+                particles = new THREE.Points(particleGeo, particleMat);
+                scene.add(particles);
+
+                // Ambient light
+                const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+                scene.add(ambient);
+
+                // Start loop
+                animateLoop();
+            } catch(e) {
+                console.warn("WebGL initialization failed, falling back to 2D core animation.", e);
+                container.innerHTML = `<div class="absolute inset-0 flex items-center justify-center text-void-500 text-xs font-mono">Telemetry visualizer active (2D fallback)</div>`;
+            }
+        }
+
+        let pulseTime = 0;
+        let rotationMultiplier = 1;
+        function animateLoop() {
+            if (!renderer) return;
+            requestAnimationFrame(animateLoop);
+
+            pulseTime += 0.015;
+            
+            // Core rotating action
+            if (geometryObject) {
+                geometryObject.rotation.y += 0.005 * rotationMultiplier;
+                geometryObject.rotation.x += 0.003 * rotationMultiplier;
+                
+                // Breath glow effect
+                const scale = 1.0 + Math.sin(pulseTime) * 0.04;
+                geometryObject.scale.set(scale, scale, scale);
+            }
+
+            // Outer cloud particle orbit action
+            if (particles) {
+                particles.rotation.y -= 0.002 * rotationMultiplier;
+                particles.rotation.z += 0.001 * rotationMultiplier;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Handle resize responsiveness
+        window.addEventListener('resize', () => {
+            if (!renderer) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+    </script>
+
+    <script>
+        const APP_STATE = {
+            baseUrl: 'https://void-haus-backend.onrender.com',
+            currentMethod: 'GET',
+            useProxy: false,
+            requestHistory: [],
+            isPolling: false
+        };
+
+        // DOM Elements mapping
+        const baseUrlInput = document.getElementById('baseUrlInput');
+        const baseUrlLabel = document.getElementById('baseUrlLabel');
+        const endpointInput = document.getElementById('endpointInput');
+        const methodSelect = document.getElementById('methodSelect');
+        const sendBtn = document.getElementById('sendBtn');
+        const terminalBody = document.getElementById('terminalBody');
+        const responseBlock = document.getElementById('responseBlock');
+        const connectionStatusBadge = document.getElementById('connectionStatusBadge');
+        const statusText = document.getElementById('statusText');
+        const stabilityBar = document.getElementById('stabilityBar');
+        const stabilityPercent = document.getElementById('stabilityPercent');
+        const pingMetric = document.getElementById('pingMetric');
+
+        // Sync local changes to Base URL
+        baseUrlInput.addEventListener('input', (e) => {
+            let val = e.target.value.trim();
+            if(val) {
+                APP_STATE.baseUrl = val;
+                // dynamically compute label offset to avoid overlay issues
+                baseUrlLabel.innerText = val;
+                adjustUrlBarPadding();
+            }
+        });
+
+        function adjustUrlBarPadding() {
+            const length = baseUrlLabel.offsetWidth;
+            // dynamically calculate required padding based on length
+            endpointInput.style.paddingLeft = `${Math.max(48, length + 15)}px`;
+        }
+
+        // Initialize App on Window Load
+        window.onload = function() {
+            init3DNodeVisualizer();
+            adjustUrlBarPadding();
+            
+            // Log terminal start
+            addTerminalLog("SYSTEM READY.", "cyan");
+            addTerminalLog(`Direct channel connected to base host: ${APP_STATE.baseUrl}`, "slate");
+            
+            // Start automatic periodic check
+            startLiveServerProber();
+        };
+
+        // Quick Preset selectors helper
+        function setEndpoint(method, path) {
+            methodSelect.value = method;
+            endpointInput.value = path;
+            addTerminalLog(`Workspace target path updated: [${method}] ${path}`, "slate");
+            
+            // Trigger auto switch tabs for convenience
+            if (method !== 'GET') {
+                switchReqTab('body');
+            } else {
+                switchReqTab('headers');
+            }
+        }
+
+        function showCustomPresetPrompt() {
+            const customPath = prompt("Enter custom path endpoint:", "/api/v1/resource");
+            if(customPath) {
+                setEndpoint('GET', customPath);
+            }
+        }
+
+        // Switch Request Parameter Tabs
+        function switchReqTab(tabId) {
+            const tabs = ['headers', 'body', 'params'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tabBtn${capitalize(t)}`);
+                const content = document.getElementById(`tabContent${capitalize(t)}`);
+                if(t === tabId) {
+                    btn.classList.add('border-void-500', 'text-void-100', 'border-b-2');
+                    btn.classList.remove('text-void-400');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('border-void-500', 'text-void-100', 'border-b-2');
+                    btn.classList.add('text-void-400');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        // Switch Response Panel Tabs
+        function switchResTab(tabId) {
+            const tabs = ['resBody', 'resHeaders'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tabBtn${capitalize(t)}`);
+                const content = document.getElementById(`tabContent${capitalize(t)}`);
+                if(t === tabId) {
+                    btn.classList.add('border-void-500', 'text-void-100', 'border-b-2');
+                    btn.classList.remove('text-void-400');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('border-void-500', 'text-void-100', 'border-b-2');
+                    btn.classList.add('text-void-400');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        // Helper Capitalization
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        // Header Rows dynamic builders
+        function addHeaderRow() {
+            const container = document.getElementById('headersContainer');
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 header-row';
+            div.innerHTML = `
+                <input type="text" placeholder="Key" class="header-key bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                <input type="text" placeholder="Value" class="header-value bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                <button onclick="removeHeaderRow(this)" class="text-void-500 hover:text-red-400 p-1.5 text-xs transition-all"><i class="fa-solid fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeHeaderRow(btn) {
+            btn.parentElement.remove();
+        }
+
+        // Params Rows dynamic builders
+        function addParamRow() {
+            const container = document.getElementById('paramsContainer');
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 param-row';
+            div.innerHTML = `
+                <input type="text" placeholder="Key" class="param-key bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                <input type="text" placeholder="Value" class="param-value bg-void-900 border border-void-800 text-xs rounded px-2.5 py-1.5 w-1/2 font-mono text-slate-200 focus:outline-none focus:border-void-700">
+                <button onclick="removeParamRow(this)" class="text-void-500 hover:text-red-400 p-1.5 text-xs transition-all"><i class="fa-solid fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeParamRow(btn) {
+            btn.parentElement.remove();
+        }
+
+        // CORS Fallback Proxy switcher
+        function toggleProxy() {
+            APP_STATE.useProxy = !APP_STATE.useProxy;
+            const ball = document.getElementById('proxyToggleBall');
+            const btn = document.getElementById('proxyToggle');
+            if (APP_STATE.useProxy) {
+                ball.style.transform = 'translateX(1rem)';
+                btn.classList.add('bg-void-500');
+                btn.classList.remove('bg-void-800');
+                addTerminalLog("[PROXY] CORS bypass layer activated.", "yellow");
+            } else {
+                ball.style.transform = 'translateX(0)';
+                btn.classList.remove('bg-void-500');
+                btn.classList.add('bg-void-800');
+                addTerminalLog("[PROXY] CORS bypass layer deactivated. Reverted to direct origin.", "slate");
+            }
+        }
+
+        // Diagnostic Modals
+        function toggleCORSModal() {
+            const modal = document.getElementById('corsModal');
+            modal.classList.toggle('hidden');
+        }
+
+        // Format raw JSON text body
+        function prettifyBodyJson() {
+            const textarea = document.getElementById('bodyTextarea');
+            try {
+                const parsed = JSON.parse(textarea.value);
+                textarea.value = JSON.stringify(parsed, null, 2);
+            } catch(e) {
+                addTerminalLog("JSON Parse error: verify braces, commas, and double quotes.", "red");
+            }
+        }
+
+        function clearBodyJson() {
+            document.getElementById('bodyTextarea').value = "";
+        }
+
+        // Clean Logs
+        function clearLogs() {
+            terminalBody.innerHTML = `<p class="text-void-500">[SYSTEM] Logs cleared.</p>`;
+        }
+
+        // Log formatter helper
+        function addTerminalLog(msg, colorStyle = 'slate') {
+            const timestamp = new Date().toTimeString().split(' ')[0];
+            const p = document.createElement('p');
+            
+            let colorClass = 'text-slate-300';
+            if (colorStyle === 'cyan') colorClass = 'text-cyber-cyan';
+            if (colorStyle === 'magenta') colorClass = 'text-cyber-magenta animate-pulse';
+            if (colorStyle === 'red') colorClass = 'text-red-500 font-bold';
+            if (colorStyle === 'yellow') colorClass = 'text-yellow-400';
+            if (colorStyle === 'green') colorClass = 'text-cyber-neon font-bold';
+            if (colorStyle === 'slate') colorClass = 'text-void-400';
+
+            p.className = `${colorClass}`;
+            p.innerHTML = `[${timestamp}] ${msg}`;
+            
+            terminalBody.appendChild(p);
+            terminalBody.scrollTop = terminalBody.scrollHeight;
+        }
+
+        // Quick copy logic fallback due to iframe constraints
+        function copyResponseText() {
+            const range = document.createRange();
+            range.selectNode(document.getElementById("responseBlock"));
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            try {
+                document.execCommand('copy');
+                addTerminalLog("Response copied to system clipboard.", "cyan");
+            } catch(e) {
+                addTerminalLog("Unable to copy response. Please select text manually.", "red");
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // REST API Network dispatcher
+        async function sendAPIRequest() {
+            const method = methodSelect.value;
+            let path = endpointInput.value.trim();
+            if(!path.startsWith('/')) path = '/' + path;
+
+            // Gather inputs
+            const headers = { 'Content-Type': 'application/json' };
+            document.querySelectorAll('.header-row').forEach(row => {
+                const k = row.querySelector('.header-key').value.trim();
+                const v = row.querySelector('.header-value').value.trim();
+                if(k) headers[k] = v;
+            });
+
+            const params = [];
+            document.querySelectorAll('.param-row').forEach(row => {
+                const k = row.querySelector('.param-key').value.trim();
+                const v = row.querySelector('.param-value').value.trim();
+                if(k) params.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+            });
+
+            // Rebuild final path URL
+            let targetUrl = APP_STATE.baseUrl + path;
+            if(params.length > 0) {
+                targetUrl += '?' + params.join('&');
+            }
+
+            // Implement optional proxy bypass
+            if (APP_STATE.useProxy) {
+                targetUrl = 'https://api.allorigins.win/get?url=' + encodeURIComponent(targetUrl);
+            }
+
+            // Build request options
+            const options = {
+                method: method,
+                headers: headers
+            };
+
+            if (method !== 'GET' && method !== 'HEAD') {
+                const rawBody = document.getElementById('bodyTextarea').value.trim();
+                if(rawBody) {
+                    try {
+                        options.body = rawBody;
+                        // verify body is json
+                        JSON.parse(rawBody);
+                    } catch(e) {
+                        addTerminalLog("Warning: Sending Request body that is not standard JSON.", "yellow");
+                        options.body = rawBody;
+                    }
+                }
+            }
+
+            // Interface visual trigger loading
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> ROUTING...`;
+            addTerminalLog(`Sending [${method}] packet to ${targetUrl}...`, "cyan");
+            
+            // Accelerate 3D visualizer rotation during payload flights
+            rotationMultiplier = 8;
+            if (geometryObject && geometryObject.material) {
+                geometryObject.material.color.setHex(0xd946ef); // glow magenta on flight
+            }
+
+            const startTime = performance.now();
+
+            try {
+                const response = await fetch(targetUrl);
+                const endTime = performance.now();
+                const elapsedMs = Math.round(endTime - startTime);
+
+                const indicator = document.getElementById('statusIndicator');
+                const codeSpan = document.getElementById('resStatusCode');
+                const textSpan = document.getElementById('resStatusText');
+
+                // Toggle visibility
+                indicator.classList.remove('hidden');
+                indicator.classList.add('flex');
+                
+                codeSpan.innerText = response.status;
+                textSpan.innerText = response.statusText || getHttpStatusText(response.status);
+
+                if (response.ok) {
+                    indicator.className = "flex items-center gap-1.5 text-xs font-mono font-bold bg-green-950/40 border border-green-800 px-2.5 py-1 rounded text-green-400";
+                    addTerminalLog(`Successful Handshake! Code: ${response.status} (${elapsedMs}ms)`, "green");
+                } else {
+                    indicator.className = "flex items-center gap-1.5 text-xs font-mono font-bold bg-red-950/40 border border-red-900 px-2.5 py-1 rounded text-red-400";
+                    addTerminalLog(`Server responded with error status: ${response.status}`, "red");
+                }
+
+                // Handle body payload formatting
+                let rawText = "";
+                let jsonFormatted = "";
+                let isJson = false;
+
+                if (APP_STATE.useProxy) {
+                    // AllOrigins wraps the original payload inside "contents"
+                    const wrapperJson = await response.json();
+                    rawText = wrapperJson.contents;
+                    try {
+                        const originalJson = JSON.parse(rawText);
+                        jsonFormatted = JSON.stringify(originalJson, null, 2);
+                        isJson = true;
+                    } catch(e) {
+                        jsonFormatted = rawText;
+                    }
+                } else {
+                    rawText = await response.text();
+                    try {
+                        const parsed = JSON.parse(rawText);
+                        jsonFormatted = JSON.stringify(parsed, null, 2);
+                        isJson = true;
+                    } catch(e) {
+                        jsonFormatted = rawText;
+                    }
+                }
+
+                // Load to UI
+                responseBlock.innerText = jsonFormatted || "{}";
+                
+                // Update stats block
+                document.getElementById('statTime').innerText = `${elapsedMs}ms`;
+                document.getElementById('statSize').innerText = formatBytes(rawText.length);
+                document.getElementById('statType').innerText = isJson ? "application/json" : (response.headers.get('content-type') || 'text/plain').split(';')[0];
+
+                // Map Headers to the Headers output view tab
+                buildHeadersOutputView(response.headers);
+
+            } catch (err) {
+                addTerminalLog(`Connection drop-off / CORS blocking detected. Check local server configuration. Error: ${err.message}`, "red");
+                responseBlock.innerText = `[ROUTING ERROR]\nCould not establish connection to ${targetUrl}.\n\nThis usually occurs because:\n1. Your Render instance is still waking up (takes ~30-50s on free tiers).\n2. CORS (Cross-Origin Resource Sharing) headers are missing from your backend.\n\nRECOMMENDED ACTIONS:\n- Try turning on the "Use CORS Proxy fallback" toggle above and retry.\n- Click "Wake Node" at the top and monitor progress logs.`;
+                
+                // Reset stats blocks
+                document.getElementById('statTime').innerText = "FAIL";
+                document.getElementById('statSize').innerText = "0 B";
+                document.getElementById('statType').innerText = "ERR";
+            } finally {
+                // Return button to ready
+                sendBtn.disabled = false;
+                sendBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> SEND`;
+                
+                // Return 3D visualizer rotation to normal
+                setTimeout(() => {
+                    rotationMultiplier = 1;
+                    if (geometryObject && geometryObject.material) {
+                        geometryObject.material.color.setHex(0x8b5cf6); // back to violet
+                    }
+                }, 1000);
+            }
+        }
+
+        // Helper to convert header list to HTML
+        function buildHeadersOutputView(headersObj) {
+            const container = document.getElementById('tabContentResHeaders');
+            container.innerHTML = "";
+            
+            const table = document.createElement('div');
+            table.className = "border border-void-900 bg-black rounded-lg divide-y divide-void-900 overflow-y-auto font-mono text-[11px] h-full";
+            
+            let hasHeaders = false;
+            headersObj.forEach((val, key) => {
+                hasHeaders = true;
+                const row = document.createElement('div');
+                row.className = "p-2.5 flex justify-between gap-4";
+                row.innerHTML = `<span class="text-void-400 font-semibold select-all">${key}</span><span class="text-slate-300 text-right select-all">${val}</span>`;
+                table.appendChild(row);
+            });
+
+            if(!hasHeaders) {
+                table.innerHTML = `<div class="p-4 text-center text-void-500">No response headers intercepted (CORS proxy limits visibility).</div>`;
+            }
+
+            container.appendChild(table);
+        }
+
+        // Fallback description mapper
+        function getHttpStatusText(status) {
+            const map = {
+                200: "OK", 201: "Created", 204: "No Content", 
+                400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 
+                404: "Not Found", 500: "Internal Error", 502: "Bad Gateway"
+            };
+            return map[status] || "Status";
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Automatic ping/probe loop to awaken Render backend
+        let wakeAttempts = 0;
+        function startLiveServerProber() {
+            if (APP_STATE.isPolling) return;
+            APP_STATE.isPolling = true;
+
+            async function checkNodeStatus() {
+                const targetUrl = APP_STATE.useProxy ? 'https://api.allorigins.win/get?url=' + encodeURIComponent(APP_STATE.baseUrl + '/') : APP_STATE.baseUrl + '/';
+                const startTime = performance.now();
+                
+                try {
+                    const res = await fetch(targetUrl, { method: 'HEAD', cache: 'no-cache' });
+                    const elapsed = Math.round(performance.now() - startTime);
+                    
+                    // Update connection state UI
+                    connectionStatusBadge.className = "flex items-center gap-2 bg-green-950/30 border border-green-700/50 text-green-400 px-3 py-1 rounded-full text-xs font-mono";
+                    statusText.innerText = "ONLINE";
+                    pingMetric.innerText = `${elapsed}ms`;
+                    
+                    stabilityPercent.innerText = "100%";
+                    stabilityBar.style.width = "100%";
+
+                } catch (e) {
+                    // Try getting via fetch GET fallback in case HEAD is not configured
+                    try {
+                        const resGet = await fetch(targetUrl, { method: 'GET', cache: 'no-cache' });
+                        const elapsed = Math.round(performance.now() - startTime);
+                        connectionStatusBadge.className = "flex items-center gap-2 bg-green-950/30 border border-green-700/50 text-green-400 px-3 py-1 rounded-full text-xs font-mono";
+                        statusText.innerText = "ONLINE";
+                        pingMetric.innerText = `${elapsed}ms`;
+                        
+                        stabilityPercent.innerText = "100%";
+                        stabilityBar.style.width = "100%";
+                    } catch (err2) {
+                        // Render down or still spinning up
+                        connectionStatusBadge.className = "flex items-center gap-2 bg-red-950/30 border border-red-700/50 text-red-400 px-3 py-1 rounded-full text-xs font-mono";
+                        statusText.innerText = "WAKING UP";
+                        pingMetric.innerText = "TIMEOUT";
+                        
+                        // Slowly degrade stability score until connected
+                        const currentDegrade = Math.max(20, 100 - (wakeAttempts * 5));
+                        stabilityPercent.innerText = `${currentDegrade}%`;
+                        stabilityBar.style.width = `${currentDegrade}%`;
+                        
+                        wakeAttempts++;
+                    }
+                }
+
+                // Poll every 12 seconds
+                setTimeout(checkNodeStatus, 12000);
+            }
+
+            checkNodeStatus();
+        }
+
+        // Explicit user trigger for manual awaken request
+        async function wakeServer() {
+            addTerminalLog("[DAEMON] Dispatching handshake sequence to wake Render container...", "magenta");
+            
+            // Rapid rotation for active loading
+            rotationMultiplier = 4;
+            
+            const start = performance.now();
+            try {
+                await fetch(APP_STATE.baseUrl + '/');
+                const elapsed = Math.round(performance.now() - start);
+                addTerminalLog(`[DAEMON] Backend Awake signal received in ${elapsed}ms. Origin status calibrated to ACTIVE.`, "green");
+            } catch(e) {
+                addTerminalLog("[DAEMON] Awakening beacon transmitted. Standby for spinup (Render boot phase).", "yellow");
+            } finally {
+                setTimeout(() => rotationMultiplier = 1, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
